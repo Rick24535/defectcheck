@@ -16,7 +16,7 @@ jobs:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: tests/frontend/package-lock.json
-      - run: pip install flask waitress pyyaml numpy opencv-python-headless
+      - run: pip install flask waitress pyyaml numpy opencv-python-headless albumentations
       - run: npm ci --prefix tests/frontend
       - run: python -m py_compile src/*.py
-      - run: python -m unittest discover -s tests -p "test_*.py" -v -W ignore::ResourceWarning
+      - run: python -W ignore::ResourceWarning -m unittest discover -s tests -p "test_*.py" -v
