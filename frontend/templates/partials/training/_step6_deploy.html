@@ -1,0 +1,39 @@
+<!-- STEP 6: DEPLOY MODEL KE INFERENSI -->
+<div class="card">
+  <div class="card-title">
+    <span>STEP 6: Deploy Model ke Inferensi</span>
+    <button type="button" id="btn-refresh-staging-models" class="btn btn-secondary btn-sm">
+      <span class="material-symbols-outlined" style="font-size: 1rem">sync</span>
+      Segarkan Daftar Model
+    </button>
+  </div>
+  <p class="step-desc" style="margin-bottom: 20px">
+    Model hasil training yang berada di tahap draf (Staging) harus dideploy ke
+    Inferensi agar dapat digunakan di halaman Inferensi.
+  </p>
+
+  <div class="table-scroll">
+    <table class="custom-table">
+      <thead>
+        <tr>
+          <th>Nama Model (Staging)</th>
+          <th>Lokasi File</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="staging-models-table-body">
+        <!-- Skeleton: ditampilkan sampai daftar model staging selesai dimuat -->
+        <tr>
+          <td><div class="skeleton skeleton-line" style="width: 65%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 85%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 45%"></div></td>
+        </tr>
+        <tr>
+          <td><div class="skeleton skeleton-line" style="width: 50%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 70%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 55%"></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,15 @@
+[package]
+name = "defectcheck_rs"
+version = "0.1.0"
+edition = "2021"
+description = "Native Rust accelerator (dataset scanning, stem matching, labeling index, in-place BGR box drawing) for DefectCheck"
+
+[lib]
+name = "defectcheck_rs"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "symbols"

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Training & Labeling — DefectCheck{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title" style="display: flex; align-items: center; gap: 8px">
+      <span class="material-symbols-outlined" style="font-size: 2rem">psychology</span>
+      Training & Pengelolaan Dataset
+    </h1>
+    <p class="page-subtitle">
+      Alur kerja lengkap: Upload Video &rarr; Ekstrak Frame &rarr; Inbuilt
+      Annotator &rarr; Split Dataset &rarr; Training YOLO
+    </p>
+  </div>
+</div>
+
+<div class="training-steps-stack">
+  {% include "partials/training/_step1_2_3_ingest.html" %}
+  {% include "partials/training/_step4_datasets.html" %}
+  {% include "partials/training/_step5_runner.html" %}
+  {% include "partials/training/_step6_deploy.html" %}
+</div>
+
+{% include "partials/training/_modals.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/training-upload.js') }}?v={{ asset_v('js/training-upload.js') }}"></script>
+<script src="{{ url_for('static', filename='js/training-datasets.js') }}?v={{ asset_v('js/training-datasets.js') }}"></script>
+<script src="{{ url_for('static', filename='js/training-runner.js') }}?v={{ asset_v('js/training-runner.js') }}"></script>
+<script src="{{ url_for('static', filename='js/training-models.js') }}?v={{ asset_v('js/training-models.js') }}"></script>
+{% endblock %}

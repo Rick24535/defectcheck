@@ -1,0 +1,55 @@
+{% macro tooltip(text) -%}
+<div class="tooltip-container">
+  <span class="material-symbols-outlined tooltip-icon">info</span><span class="tooltip-text">{{ text }}</span>
+</div>
+{%- endmacro %}
+
+{% macro kategori_defect_comboboxes(suffix, categories, defect_name='kategori_defect', defect_label='Target Kategori Defect', defect_placeholder='Pilih Kategori Produk...', defect_required=True) -%}
+<div class="form-group custom-combobox" style="margin-bottom: 0; position: relative">
+  <label class="form-label" for="input-kategori-{{ suffix }}">Target Kategori Produk</label>
+  <input type="text" id="input-kategori-{{ suffix }}" name="kategori" class="form-control"
+    placeholder="Pilih atau ketik baru..." required autocomplete="off" />
+  <div id="kategori-dropdown-{{ suffix }}" class="combobox-dropdown" style="display: none">
+    {% for cat in categories %}
+    <div class="combobox-option">{{ cat }}</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="form-group custom-combobox" style="margin-bottom: 0; position: relative">
+  <label class="form-label" for="input-defect-{{ suffix }}">{{ defect_label }}</label>
+  <input type="text" id="input-defect-{{ suffix }}" name="{{ defect_name }}" class="form-control"
+    placeholder="{{ defect_placeholder }}"{% if defect_required %} required{% endif %} autocomplete="off" disabled />
+  <div id="defect-dropdown-{{ suffix }}" class="combobox-dropdown" style="display: none">
+    <!-- Diberikan otomatis via JS -->
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro path_preview(box_id, text_id, label_text, default_path) -%}
+<div id="{{ box_id }}" class="path-preview-box">
+  <span class="material-symbols-outlined" style="font-size: 1rem; color: var(--accent-primary)">folder_open</span>
+  <span>{{ label_text }} </span>
+  <strong style="color: var(--accent-primary)" id="{{ text_id }}">{{ default_path }}</strong>
+</div>
+{%- endmacro %}
+
+{% macro param_slider(name, label, min, max, step, val_input, val_display, decimals, tip) -%}
+<div class="form-group">
+  <label class="form-label slider-label-row">
+    <span class="inline-label-tip">{{ label }}: {{ tooltip(tip) }}</span>
+    <span id="val-{{ name }}" class="range-val">{{ val_display }}</span>
+  </label>
+  <input type="range" name="{{ name }}" id="input-{{ name }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" value="{{ val_input }}"
+    class="range-slider"
+    oninput="document.getElementById('val-{{ name }}').textContent = {% if decimals > 0 %}parseFloat(this.value).toFixed({{ decimals }}){% else %}this.value{% endif %}" />
+</div>
+{%- endmacro %}
+
+{% macro aug_checkbox(id, label, checked, tip) -%}
+<label class="aug-chk-label">
+  <input type="checkbox" id="{{ id }}"{% if checked %} checked{% endif %} style="accent-color: var(--accent-primary)" />
+  {{ label }}
+  {{ tooltip(tip) }}
+</label>
+{%- endmacro %}

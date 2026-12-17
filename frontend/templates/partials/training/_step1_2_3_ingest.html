@@ -1,0 +1,170 @@
+{% import "partials/training/_macros.html" as m %}
+
+<!-- STEP 1: UPLOAD DATA MENTAH -->
+<div class="card">
+  <div class="card-title">
+    <span>STEP 1: Tambah Data Mentah</span>
+    <span class="badge badge-info">Persiapan Data</span>
+  </div>
+  <div class="tab-bar">
+    <button type="button" class="tab-btn active" onclick="switchStep1Tab('video')" id="tab-video">
+      Ekstrak Video
+    </button>
+    <button type="button" class="tab-btn" onclick="switchStep1Tab('image')" id="tab-image">
+      Upload Batch Foto
+    </button>
+  </div>
+
+  <!-- TAB 1: VIDEO -->
+  <div id="content-video">
+    <p class="step-desc">
+      Upload rekaman video produk cacat untuk memotongnya secara otomatis
+      menjadi sampel gambar frame (JPG) di folder
+      <code>datasets/Mentah/&lt;Kategori&gt;/images/</code>.
+    </p>
+
+    <form id="form-upload-video" enctype="multipart/form-data" novalidate class="form-grid-auto">
+      <div class="form-group" style="margin-bottom: 0">
+        <label class="form-label" for="input-video-file">File Video (.mp4, .avi, .mov)</label>
+        <input type="file" id="input-video-file" name="video_file" accept="video/*" class="form-control" title=""
+          required />
+      </div>
+
+      {{ m.kategori_defect_comboboxes('video', categories) }}
+
+      <div class="form-group" style="margin-bottom: 0">
+        <label class="form-label" for="input-frame-count">Jumlah Frame Diekstrak</label>
+        <input type="number" id="input-frame-count" name="frame_count" class="form-control" value="50" min="5"
+          max="300" required />
+      </div>
+
+      <!-- Tombol submit di luar grid supaya tidak menggeser baris field -->
+      <div style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end">
+        <button type="submit" id="btn-upload-submit" class="btn btn-primary">
+          <span class="material-symbols-outlined" style="font-size: 1.125rem">upload_file</span>
+          Upload & Ekstrak &rarr;
+        </button>
+      </div>
+    </form>
+    {{ m.path_preview('path-preview-video', 'preview-path-video', 'Lokasi Penyimpanan:', 'datasets/Mentah/<Kategori>/<Defect>/images/') }}
+  </div>
+
+  <!-- TAB 2: IMAGE BATCH -->
+  <div id="content-image" style="display: none">
+    <p class="step-desc">
+      Pilih banyak file gambar (.jpg, .png) sekaligus untuk langsung
+      dimasukkan ke dalam folder
+      <code>datasets/Mentah/&lt;Kategori&gt;/images/</code>.
+    </p>
+
+    <form id="form-upload-image" enctype="multipart/form-data" novalidate class="form-grid-auto">
+      <div class="form-group" style="margin-bottom: 0">
+        <label class="form-label" for="input-image-files">Pilih Berkas Citra (Multiple File Selection)</label>
+        <input type="file" id="input-image-files" name="images" accept="image/*" multiple class="form-control"
+          title="" required />
+      </div>
+
+      {{ m.kategori_defect_comboboxes('image', categories) }}
+
+      <div style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end">
+        <button type="submit" id="btn-upload-image-submit" class="btn btn-primary">
+          <span class="material-symbols-outlined" style="font-size: 1.125rem">collections</span>
+          Upload Batch Foto &rarr;
+        </button>
+      </div>
+    </form>
+    {{ m.path_preview('path-preview-image', 'preview-path-img', 'Lokasi Penyimpanan:', 'datasets/Mentah/<Kategori>/<Defect>/images/') }}
+  </div>
+</div>
+
+<!-- STEP 2: ANOTASI DATA -->
+<div class="card">
+  <div class="card-title">
+    <span>STEP 2: Anotasi Dataset (Inbuilt Annotator)</span>
+    <span class="badge badge-success" style="display: inline-flex; align-items: center; gap: 4px">
+      <span class="material-symbols-outlined" style="font-size: 0.875rem">check_circle</span>
+      SIAP DIGUNAKAN
+    </span>
+  </div>
+  <p class="step-desc" style="margin-bottom: 20px">
+    Gunakan annotator bawaan untuk menggambar bounding box pada gambar produk
+    cacat di folder
+    <code>datasets/Mentah/&lt;Kategori&gt;/&lt;Defect&gt;/images/</code>.
+    Hasil label disimpan langsung dalam format YOLO (<code>.txt</code>).
+  </p>
+  <div style="display: flex; gap: 12px">
+    <a href="/labeling" class="btn btn-primary" id="btn-open-inbuilt-annotator">
+      <span class="material-symbols-outlined" style="font-size: 1.125rem">draw</span>
+      Buka Inbuilt Annotator &rarr;
+    </a>
+  </div>
+</div>
+
+<!-- STEP 3: INGEST & SPLIT LABEL ANOTASI -->
+<div class="card">
+  <div class="card-title">
+    <span>STEP 3: Ingest & Splitter Label Anotasi</span>
+    <span class="badge badge-info">Sinkronisasi Label</span>
+  </div>
+  <div class="tab-bar">
+    <button type="button" class="tab-btn active" onclick="switchStep3Tab('zip')" id="tab-step3-zip">
+      <span class="material-symbols-outlined" style="font-size: 1rem">folder_zip</span>
+      Import Dataset ZIP (YOLO)
+    </button>
+    <button type="button" class="tab-btn" onclick="switchStep3Tab('txt')" id="tab-step3-txt">
+      <span class="material-symbols-outlined" style="font-size: 1rem">description</span>
+      Upload Manual File .TXT
+    </button>
+  </div>
+
+  <!-- TAB 1: ZIP IMPORTER & SPLITTER -->
+  <div id="content-step3-zip">
+    <p class="step-desc">
+      Upload file <code>.zip</code> dataset format YOLO (eksternal/Roboflow). Sistem akan otomatis mengekstrak label (dan
+      gambar bila ada), memisahkan kelas cacat, serta mendeteksi file duplikat secara interaktif.
+    </p>
+
+    <form id="form-import-zip" enctype="multipart/form-data" novalidate class="form-grid-auto">
+      <div class="form-group" style="margin-bottom: 0">
+        <label class="form-label" for="input-zip-file">File Dataset ZIP YOLO (.zip)</label>
+        <input type="file" id="input-zip-file" name="zip_file" accept=".zip" class="form-control" required />
+      </div>
+
+      {{ m.kategori_defect_comboboxes('zip', categories, defect_name='target_defect', defect_label='Mode Defect / Filter Kelas', defect_placeholder='Otomatis Split Semua Kelas', defect_required=False) }}
+
+      <div style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end">
+        <button type="submit" id="btn-import-zip-submit" class="btn btn-primary">
+          <span class="material-symbols-outlined" style="font-size: 1.125rem">unarchive</span>
+          Ekstrak & Ingest ZIP &rarr;
+        </button>
+      </div>
+    </form>
+    {{ m.path_preview('path-preview-zip', 'preview-path-zip-text', 'Target Dataset:', 'datasets/Mentah/<Kategori>/(Auto-Split ke masing-masing Defect)/') }}
+  </div>
+
+  <!-- TAB 2: MANUAL TXT UPLOAD -->
+  <div id="content-step3-txt" style="display: none">
+    <p class="step-desc">
+      Pilih satu atau banyak file label manual (format <code>.txt</code>) untuk dimasukkan ke folder
+      <code>datasets/Mentah/&lt;Kategori&gt;/&lt;Defect&gt;/labels/</code>.
+    </p>
+
+    <form id="form-upload-label" enctype="multipart/form-data" novalidate class="form-grid-auto">
+      <div class="form-group" style="margin-bottom: 0">
+        <label class="form-label" for="input-label-files">Pilih File Label (.txt)</label>
+        <input type="file" id="input-label-files" name="labels" accept=".txt" multiple class="form-control"
+          required />
+      </div>
+
+      {{ m.kategori_defect_comboboxes('label', categories) }}
+
+      <div style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end">
+        <button type="submit" id="btn-upload-label-submit" class="btn btn-primary">
+          <span class="material-symbols-outlined" style="font-size: 1.125rem">note_add</span>
+          Upload Batch Label &rarr;
+        </button>
+      </div>
+    </form>
+    {{ m.path_preview('path-preview-label', 'preview-path-lbl', 'Lokasi Penyimpanan:', 'datasets/Mentah/<Kategori>/<Defect>/labels/') }}
+  </div>
+</div>

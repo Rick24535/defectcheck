@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <title>
+      {% block title %}DefectCheck — Real-time Object Detection{% endblock %}
+    </title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Font ikon lokal di-preload agar ikon tidak "pop-in" (flicker) tiap pindah halaman -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="{{ url_for('static', filename='fonts/material-symbols-outlined.woff2') }}"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="{{ url_for('static', filename='favicon.svg') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}?v={{ asset_v('css/style.css') }}"
+    />
+    {% block head %}{% endblock %}
+    <script>
+      /* Helper function to get saved theme mode: light, dark, atau system */
+      function getThemeMode() {
+        try {
+          var local = localStorage.getItem("dc-theme");
+          if (local === "dark" || local === "light" || local === "system")
+            return local;
+          var match = document.cookie.match(/(?:^|;\s*)dc-theme=([^;]*)/);
+          var stored = match ? decodeURIComponent(match[1]) : "";
+          if (stored === "dark" || stored === "light" || stored === "system")
+            return stored;
+        } catch (e) {}
+        return "system";
+      }
+      /* Mode "system" mengikuti tema terang/gelap dari sistem operasi */
+      function resolveTheme(mode) {
+        if (mode !== "system") return mode;
+        return window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      }
+      /* Apply saved theme immediately before DOM render to prevent theme flash */
+      function applyThemeMode(mode, persist) {
+        var resolved = resolveTheme(mode);
+        var root = document.documentElement;
+        root.setAttribute("data-theme", resolved);
+        root.setAttribute("data-theme-mode", mode);
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = mode === "system" ? "light dark" : resolved;
+        if (persist) {
+          try {
+            localStorage.setItem("dc-theme", mode);
+            document.cookie =
+              "dc-theme=" +
+              encodeURIComponent(mode) +
+              "; path=/; max-age=31536000; SameSite=Lax";
+          } catch (e) {}
+        }
+        document.querySelectorAll("[data-theme-value]").forEach(function (btn) {
+          btn.setAttribute(
+            "aria-pressed",
+            btn.getAttribute("data-theme-value") === mode ? "true" : "false",
+          );
+        });
+      }
+      applyThemeMode(getThemeMode(), false);
+    </script>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Mobile Navigation Toggle -->
+      <button
+        type="button"
+        class="sidebar-toggle"
+        id="sidebar-toggle"
+        aria-controls="app-sidebar"
+        aria-expanded="false"
+        aria-label="Buka menu navigasi"
+      >
+        <span class="material-symbols-outlined" style="font-size: 1.375rem">menu</span>
+      </button>
+      <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+      <!-- Sidebar Navigation -->
+      <aside class="sidebar" id="app-sidebar">
+        <div class="sidebar-logo">
+          <span
+            class="material-symbols-outlined"
+            style="
+              font-size: 1.625rem;
+              color: var(--accent-warning);
+              flex-shrink: 0;
+            "
+            >verified</span
+          >
+          <span class="logo-text">DefectCheck</span>
+        </div>
+
+        <nav class="sidebar-nav">
+          <span class="nav-section-label">Menu</span>
+          <a
+            href="/dashboard"
+            class="nav-item {% if active_page == 'dashboard' %}active{% endif %}"
+          >
+            <span class="material-symbols-outlined">dashboard</span>
+            <span>Dashboard</span>
+          </a>
+          <a
+            href="/inference"
+            class="nav-item {% if active_page == 'inference' %}active{% endif %}"
+          >
+            <span class="material-symbols-outlined">visibility</span>
+            <span>Inferensi</span>
+          </a>
+          <a
+            href="/labeling"
+            class="nav-item {% if active_page == 'labeling' %}active{% endif %}"
+          >
+            <span class="material-symbols-outlined">draw</span>
+            <span>Anotasi</span>
+          </a>
+          <a
+            href="/training"
+            class="nav-item {% if active_page == 'training' %}active{% endif %}"
+          >
+            <span class="material-symbols-outlined">model_training</span>
+            <span>Training</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <!-- Theme Switch: Terang / Ikuti Sistem / Gelap -->
+          <div class="theme-switch" role="group" aria-label="Tema tampilan">
+            <button
+              type="button"
+              class="theme-option"
+              data-theme-value="light"
+              aria-pressed="false"
+              aria-label="Tema terang"
+              title="Tema terang"
+            >
+              Terang
+            </button>
+            <button
+              type="button"
+              class="theme-option"
+              data-theme-value="system"
+              aria-pressed="false"
+              aria-label="Ikuti tema sistem operasi"
+              title="Ikuti tema sistem operasi"
+            >
+              Sistem
+            </button>
+            <button
+              type="button"
+              class="theme-option"
+              data-theme-value="dark"
+              aria-pressed="false"
+              aria-label="Tema gelap"
+              title="Tema gelap"
+            >
+              Gelap
+            </button>
+          </div>
+          <!-- Server Status -->
+          <div id="server-badge" class="status-pill">
+            <span class="status-dot"></span> Checking...
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="main-content">{% block content %}{% endblock %}</main>
+    </div>
+
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}?v={{ asset_v('js/main.js') }}"></script>
+
+    <script>
+      /* ── Tema: simpan mode (light/dark/system) + ikuti perubahan tema OS ── */
+      function syncThemeSwitch() {
+        applyThemeMode(getThemeMode(), false);
+      }
+      document.addEventListener("DOMContentLoaded", syncThemeSwitch);
+
+      document.querySelectorAll("[data-theme-value]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          applyThemeMode(btn.getAttribute("data-theme-value"), true);
+        });
+      });
+
+      window
+        .matchMedia("(prefers-color-scheme: dark)")
+        .addEventListener("change", function () {
+          if (getThemeMode() === "system") applyThemeMode("system", false);
+        });
+    </script>
+
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

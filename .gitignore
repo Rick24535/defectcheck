@@ -1,0 +1,45 @@
+# Virtual environment & cache Python
+env/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+
+# Data pengguna: isi tidak pernah masuk repo, hanya struktur folder (.gitkeep)
+datasets/**
+!datasets/**/
+!datasets/**/.gitkeep
+storage/**
+!storage/**/
+!storage/**/.gitkeep
+models/**
+!models/**/
+!models/**/.gitkeep
+logs/**
+!logs/**/
+!logs/**/.gitkeep
+/uploads/
+
+# Bobot model / basis pretrained
+*.pt
+*.onnx
+*.engine
+
+# Dokumen & berkas sementara Office
+.~lock.*
+~$*
+
+# Editor
+.vscode/
+.idea/
+
+# Sistem operasi
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Build Rust
+target/
+
+# Dependensi test frontend (jsdom)
+node_modules/

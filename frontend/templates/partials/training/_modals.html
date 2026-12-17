@@ -1,0 +1,352 @@
+{% import "partials/training/_macros.html" as m %}
+
+<!-- MODAL: AUGMENT DATA -->
+<dialog id="modal-augment" class="modal-layer" closedby="any" aria-labelledby="modal-augment-title">
+  <div class="card" style="
+      margin: auto;
+      width: min(620px, 90vw);
+      max-width: 620px;
+      padding: 20px;
+      position: relative;
+    ">
+    <h3 id="modal-augment-title" style="
+        margin-top: 0;
+        color: var(--accent-primary);
+        font-size: 1.125rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      ">
+      <span class="material-symbols-outlined">auto_fix_high</span>
+      Augmentasi Data Offline
+    </h3>
+    <p style="
+        font-size: 0.8125rem;
+        color: var(--text-secondary);
+        line-height: 1.5;
+        margin-bottom: 20px;
+      ">
+      Dataset:
+      <strong id="modal-augment-dataset-name" style="color: var(--text-primary)"></strong><br />
+      Konfigurasi parameter transformasi di bawah untuk menghasilkan variasi sampel data
+      secara otomatis.
+    </p>
+
+    <div class="form-group" style="margin-bottom: 16px">
+      <label for="input-augment-multiplier" class="form-label" style="font-size: 0.8125rem">
+        Faktor Pengali Augmentasi (Multiplier)
+        {{ m.tooltip('Contoh: Nilai pengali 2 menghasilkan 1 citra orisinal + 1 variasi augmentasi baru. Nilai 5 menghasilkan 1 citra orisinal + 4 variasi baru.') }}
+      </label>
+      <input type="number" id="input-augment-multiplier" class="form-control" value="2" min="2" max="10" step="1" />
+    </div>
+
+    <div style="
+        background: var(--bg-tertiary);
+        padding: 14px;
+        border-radius: 4px;
+        border: 1px solid var(--border-subtle);
+        margin-bottom: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      ">
+      <h4 style="
+          font-size: 0.75rem;
+          font-weight: 700;
+          color: var(--text-secondary);
+          text-transform: uppercase;
+          margin-bottom: 4px;
+        ">
+        Konfigurasi Parameter Augmentasi
+      </h4>
+
+      <div class="aug-chk-grid">
+        {{ m.aug_checkbox('chk-aug-flip', 'Flip Horizontal', True, 'Membalik orientasi citra secara horizontal (invarian spasial lateral).') }}
+        {{ m.aug_checkbox('chk-aug-clahe', 'CLAHE Contrast', False, 'Contrast Limited Adaptive Histogram Equalization. Mengoptimalkan kontras lokal untuk memperjelas retakan halus atau anomali tekstur permukaan.') }}
+        {{ m.aug_checkbox('chk-aug-blur', 'Motion Blur', False, 'Mensimulasikan efek blur akibat kecepatan pergerakan konveyor industri.') }}
+        {{ m.aug_checkbox('chk-aug-noise', 'Gaussian Noise', True, 'Menambahkan derau acak Gaussian untuk menguji ketahanan model terhadap noise sensor kamera.') }}
+        {{ m.aug_checkbox('chk-aug-gamma', 'Random Gamma', False, 'Menyesuaikan kurva pencahayaan non-linear untuk mengantisipasi material reflektif.') }}
+        {{ m.aug_checkbox('chk-aug-cutout', 'Random Cutout', False, 'Menerapkan random occlusion (penutupan area piksel acak) agar representasi fitur tidak bergantung pada satu area lokal.') }}
+        {{ m.aug_checkbox('chk-aug-rgb', 'RGB Shift', False, 'Menggeser kanal warna RGB untuk mengompensasi variasi temperatur warna pencahayaan (illuminance).') }}
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0">
+        <label class="form-label slider-label-row" style="font-size: 0.75rem;">
+          <span>
+            Batas Rotasi (Derajat):
+            {{ m.tooltip('Batas maksimum rotasi sudut acak (0-45 derajat) untuk variasi orientasi produk.') }}
+          </span>
+          <span id="val-aug-rotate" class="range-val">15°</span>
+        </label>
+        <input type="range" id="slider-aug-rotate" min="0" max="45" step="1" value="15" class="range-slider" oninput="
+            document.getElementById('val-aug-rotate').textContent =
+              this.value + '°'
+          " />
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0">
+        <label class="form-label slider-label-row" style="font-size: 0.75rem;">
+          <span>
+            Kecerahan & Kontras:
+            {{ m.tooltip('Batas variasi intensitas kecerahan dan rasio kontras iluminasi (0.0 - 0.5).') }}
+          </span>
+          <span id="val-aug-brightness" class="range-val">0.20</span>
+        </label>
+        <input type="range" id="slider-aug-brightness" min="0" max="0.5" step="0.05" value="0.2" class="range-slider"
+          oninput="
+            document.getElementById('val-aug-brightness').textContent =
+              parseFloat(this.value).toFixed(2)
+          " />
+      </div>
+    </div>
+
+    <!-- PROGRESS BAR AUGMENTASI -->
+    <div id="augment-progress-container" style="
+        display: none;
+        margin-bottom: 20px;
+        background: var(--bg-tertiary);
+        padding: 14px;
+        border-radius: 4px;
+        border: 1px solid var(--border-subtle);
+      ">
+      <div style="
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.8125rem;
+          margin-bottom: 6px;
+        ">
+        <span id="augment-progress-text" style="color: var(--text-primary); font-weight: 500;">Memproses gambar
+          0/0...</span>
+        <span id="augment-progress-percent" style="color: var(--accent-primary); font-weight: 600;">0%</span>
+      </div>
+      <div style="
+          width: 100%;
+          background: var(--bg-secondary);
+          border-radius: 4px;
+          height: 10px;
+          overflow: hidden;
+          position: relative;
+        ">
+        <div id="augment-progress-bar" style="
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-info));
+            transition: width 0.2s ease;
+            border-radius: 4px;
+          "></div>
+      </div>
+      <div id="augment-current-file" style="
+          font-size: 0.6875rem;
+          color: var(--text-secondary);
+          margin-top: 6px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        "></div>
+    </div>
+
+    <div style="
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 24px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-subtle);
+      ">
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-revert-augment-modal"
+          style="color: var(--accent-danger); border-color: rgba(220, 38, 38, 0.4);"
+          title="Pulihkan ke data mentah asli (Hapus seluruh variasi augmentasi)">
+          <span class="material-symbols-outlined" style="font-size: 0.875rem">history</span>
+          Pulihkan Asli
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-download-backup-modal"
+          title="Unduh berkas ZIP cadangan dataset asli">
+          <span class="material-symbols-outlined" style="font-size: 0.875rem">download</span>
+          Unduh Cadangan
+        </button>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; margin-left: auto;">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-augment">
+          Batal
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-submit-augment">
+          <span class="material-symbols-outlined" style="font-size: 1rem">auto_fix_high</span>
+          Mulai Augmentasi
+        </button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- MODAL UNTUK METRIK MODEL -->
+<dialog id="metrics-modal" class="modal-layer" closedby="any" aria-labelledby="metrics-title">
+  <div class="modal-content-card">
+    <div class="modal-header-bar" style="display: flex; align-items: center; justify-content: space-between;">
+      <h2 id="metrics-title" style="
+            margin: 0;
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+          ">
+        <span class="material-symbols-outlined" style="color: var(--accent-primary)">analytics</span>
+        <span>Metrik Model</span>
+      </h2>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <button type="button" id="btn-export-metrics-pdf" class="btn btn-secondary btn-sm" style="display: flex; align-items: center; gap: 6px;" title="Unduh / Cetak Laporan PDF Metrik Model">
+          <span class="material-symbols-outlined" style="font-size: 1.125rem; color: var(--accent-primary)">picture_as_pdf</span>
+          <span>Export ke PDF</span>
+        </button>
+        <span id="metrics-modal-close" class="material-symbols-outlined" style="
+              color: var(--text-muted);
+              font-size: 1.5rem;
+              cursor: pointer;
+              padding: 6px;
+              border-radius: 4px;
+              transition: background 0.2s;
+            " onmouseover="
+              this.style.color = 'var(--text-primary)';
+              this.style.background = 'var(--bg-secondary)';
+            " onmouseout="
+              this.style.color = 'var(--text-muted)';
+              this.style.background = 'transparent';
+            ">close</span>
+      </div>
+    </div>
+    <div id="metrics-container" class="modal-body-scrollable" style="display: flex; flex-direction: column; gap: 20px">
+      <!-- KPI Cards, Diagnosis, and Images injected here -->
+    </div>
+  </div>
+</dialog>
+
+<!-- Modal Missing Labels -->
+<dialog id="modal-missing-labels" class="modal-layer modal-layer-blur" closedby="any" aria-labelledby="missing-labels-title">
+  <div class="card" style="
+      max-width: 500px;
+      width: min(500px, 90vw);
+      position: relative;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    ">
+    <button type="button" aria-label="Tutup" onclick="this.closest('dialog').close()" style="
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        background: none;
+        border: none;
+        color: var(--text-primary);
+        cursor: pointer;
+        padding: 6px;
+      ">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    <h3 id="missing-labels-title"
+      style="margin-top: 0; font-size: 1.125rem; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+      <span class="material-symbols-outlined" style="color: var(--accent-warning)">rule</span>
+      Daftar Citra Belum Teranotasi
+    </h3>
+    <p style="font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 16px">
+      Gambar-gambar berikut belum memiliki file label (.txt). Silakan buka Inbuilt
+      Annotator untuk menganotasi gambar ini.
+    </p>
+
+    <div id="missing-labels-loading" style="
+        display: none;
+        text-align: center;
+        padding: 20px;
+        color: var(--text-muted);
+      ">
+      <span class="material-symbols-outlined" style="animation: spin 1s linear infinite">sync</span>
+      Memuat data...
+    </div>
+
+    <div id="missing-labels-list" style="
+        overflow-y: auto;
+        flex: 1;
+        background: var(--bg-tertiary);
+        border-radius: 4px;
+        padding: 12px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.8125rem;
+        color: var(--accent-danger);
+        border: 1px solid var(--border-subtle);
+        line-height: 1.6;
+      ">
+      <!-- List will be injected here -->
+    </div>
+  </div>
+</dialog>
+
+<!-- Modal Conflict Duplicate ZIP (File Manager Style) -->
+<dialog id="modal-zip-conflict" class="modal-layer modal-layer-blur" closedby="any" aria-labelledby="zip-conflict-title">
+  <div class="card" style="
+      max-width: 540px;
+      width: min(540px, 90vw);
+      position: relative;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    ">
+    <button type="button" id="btn-conflict-close" aria-label="Tutup" style="
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        background: none;
+        border: none;
+        color: var(--text-primary);
+        cursor: pointer;
+        padding: 6px;
+      ">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+      <span class="material-symbols-outlined" style="font-size: 1.75rem; color: var(--accent-warning);">warning</span>
+      <h3 id="zip-conflict-title" style="margin: 0; font-size: 1.125rem; color: var(--text-primary);">
+        File Duplikat Terdeteksi
+      </h3>
+    </div>
+    <p id="zip-conflict-desc"
+      style="font-size: 0.8125rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
+      Beberapa file label atau gambar dari file ZIP ini sudah ada di folder tujuan. Silakan pilih tindakan:
+    </p>
+
+    <div id="zip-conflict-list" style="
+        overflow-y: auto;
+        max-height: 180px;
+        background: var(--bg-tertiary);
+        border-radius: 4px;
+        padding: 12px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.75rem;
+        color: var(--accent-warning);
+        border: 1px solid var(--border-subtle);
+        line-height: 1.6;
+        margin-bottom: 18px;
+      ">
+      <!-- Duplicate list injected via JS -->
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+      <button type="button" id="btn-conflict-cancel" class="btn btn-secondary">
+        Batal
+      </button>
+      <button type="button" id="btn-conflict-skip" class="btn btn-secondary"
+        style="border-color: var(--border-normal);">
+        <span class="material-symbols-outlined" style="font-size: 1rem;">skip_next</span>
+        Lewati Duplikat (Skip)
+      </button>
+      <button type="button" id="btn-conflict-replace" class="btn btn-danger">
+        <span class="material-symbols-outlined" style="font-size: 1rem;">published_with_changes</span>
+        Timpa Semua (Replace)
+      </button>
+    </div>
+  </div>
+</dialog>

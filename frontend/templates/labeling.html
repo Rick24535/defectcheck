@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Anotasi Dataset — DefectCheck{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 class="page-title">Anotasi Dataset (Inbuilt)</h1>
+    <p class="page-subtitle">
+      Gambar dan edit bounding box format YOLO langsung pada <code>datasets/Mentah/</code> tanpa aplikasi eksternal.
+    </p>
+  </div>
+  <div style="display: flex; gap: 10px; align-items: center;">
+    <span id="labeling-progress-badge" class="badge badge-info">0 / 0 Terlabel</span>
+    <a href="/training" class="btn btn-secondary">Kembali ke Training &rarr;</a>
+  </div>
+</div>
+
+<!-- Top Controls -->
+<div class="card" style="margin-bottom: 16px;">
+  <div class="labeling-toolbar">
+    <div class="form-group">
+      <label class="form-label" for="lbl-select-dataset">Dataset Produk</label>
+      <select id="lbl-select-dataset" class="form-control"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="lbl-select-subfolder">Subfolder / Kategori</label>
+      <select id="lbl-select-subfolder" class="form-control"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="lbl-filter-status">Filter Gambar</label>
+      <select id="lbl-filter-status" class="form-control">
+        <option value="all">Semua Gambar</option>
+        <option value="unlabeled">Belum Dilabel</option>
+        <option value="labeled">Sudah Dilabel</option>
+      </select>
+    </div>
+    <div style="display: flex; gap: 8px; margin-left: auto;">
+      <button type="button" id="btn-prev-img" class="btn btn-secondary" title="Gambar Sebelumnya (A / ←)" disabled>
+        &larr; Prev
+      </button>
+      <button type="button" id="btn-next-img" class="btn btn-secondary" title="Gambar Berikutnya (D / →)" disabled>
+        Next &rarr;
+      </button>
+      <button type="button" id="btn-save-labels" class="btn btn-primary" title="Simpan Label (Ctrl+S)">
+        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 1.125rem; vertical-align: middle; margin-right: 4px;">save</span>
+        Simpan Label
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Main Workspace -->
+<div class="labeling-workspace">
+  <!-- Canvas Column -->
+  <div class="canvas-panel">
+    <div class="canvas-actions">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span aria-live="polite" aria-atomic="true" style="display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <span id="current-image-label" style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 600;">
+            Pilih dataset untuk memulai
+          </span>
+          <span id="image-position" class="badge badge-info" style="display: none; font-family: 'JetBrains Mono', monospace;">0 / 0</span>
+        </span>
+        <span id="dirty-indicator" class="badge badge-warning" style="display: none;" title="Tersimpan otomatis saat pindah gambar, atau tekan Ctrl+S">Belum Disimpan</span>
+        <span id="saved-indicator" class="badge badge-success" style="display: none;" title="Semua perubahan pada gambar ini sudah tersimpan">Tersimpan ✓</span>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-left: auto;">
+          <button type="button" id="btn-reset-zoom" class="btn btn-secondary btn-sm" aria-label="Reset zoom dan posisi gambar ke 100%" title="Reset Zoom & Pan (R)">100%</button>
+          <button type="button" id="btn-undo-box" class="btn btn-secondary btn-sm" title="Undo (Ctrl+Z)" disabled>
+            Undo
+          </button>
+          <button type="button" id="btn-delete-box" class="btn btn-secondary btn-sm" style="color: var(--accent-danger);" title="Hapus Box Terpilih (Del)" disabled>
+            Hapus Box
+          </button>
+          <button type="button" id="btn-clear-all" class="btn btn-secondary btn-sm" style="color: var(--accent-danger);" title="Kosongkan semua box pada gambar ini" disabled>
+            Kosongkan
+          </button>
+        </div>
+      </div>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+        <div style="display: inline-flex; align-items: center; gap: 4px; background: var(--bg-tertiary); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 3px 8px; font-size: 0.6875rem;" title="Model YOLO untuk Auto-Predict">
+          <span>Model:</span>
+          <select id="lbl-select-model" class="form-control" aria-label="Model YOLO untuk Auto-Predict" style="padding: 2px 6px; font-size: 0.6875rem; height: auto; width: auto; min-width: 104px; border: none; background: transparent;">
+            <option value="">Memuat model...</option>
+          </select>
+        </div>
+        <div style="display: inline-flex; align-items: center; gap: 4px; background: var(--bg-tertiary); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 3px 8px; font-size: 0.6875rem;" title="Ambang batas confidence AI Auto-Predict">
+          <span>Conf:</span>
+          <input type="range" id="lbl-input-conf" min="5" max="95" step="5" value="25" aria-label="Ambang batas confidence Auto-Predict" style="width: 64px; cursor: pointer;" />
+          <span id="lbl-conf-val" style="font-family: 'JetBrains Mono', monospace; min-width: 28px;">25%</span>
+        </div>
+        <select id="lbl-select-merge" class="form-control" aria-label="Mode penggabungan box AI" style="padding: 4px 8px; font-size: 0.75rem; height: auto; width: auto;" title="Mode penggabungan box AI">
+          <option value="smart">Smart Merge</option>
+          <option value="replace">Timpa Box</option>
+        </select>
+        <button type="button" id="btn-auto-predict" class="btn btn-secondary btn-sm" title="Prediksi box otomatis pada gambar ini (Shortcut: E)">
+          <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 1rem; vertical-align: middle; margin-right: 3px;">auto_awesome</span>
+          Auto-Predict
+        </button>
+        <button type="button" id="btn-batch-auto-predict" class="btn btn-secondary btn-sm" title="Auto-Predict seluruh gambar yang belum dilabel di folder ini">
+          <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 1rem; vertical-align: middle; margin-right: 3px;">bolt</span>
+          Batch AI
+        </button>
+      </div>
+    </div>
+
+    <div class="canvas-stage" id="canvas-stage">
+      <canvas id="annotator-bg-canvas" aria-hidden="true"></canvas>
+      <canvas id="annotator-canvas" role="img" aria-label="Kanvas anotasi bounding box"></canvas>
+    </div>
+  </div>
+
+  <!-- Right Sidebar -->
+  <div class="sidebar-panel">
+    <div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <strong style="font-size: 0.8125rem;">Kelas Defect Aktif</strong>
+        <button type="button" id="btn-add-class" class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.6875rem;" aria-haspopup="dialog" title="Tambah kelas defek ke dataset ini">+ Kelas</button>
+      </div>
+      <div id="class-chip-list" class="class-chip-list" role="group" aria-label="Pilih kelas defect aktif">
+        <div class="skeleton" style="width: 90px; height: 24px;"></div>
+        <div class="skeleton" style="width: 120px; height: 24px;"></div>
+      </div>
+    </div>
+
+    <div>
+      <strong style="font-size: 0.8125rem; display: block; margin-bottom: 8px;">Bounding Boxes (<span id="box-count-label">0</span>)</strong>
+      <div id="box-list" class="box-list" tabindex="-1" role="group" aria-label="Daftar bounding box">
+        <div class="skeleton skeleton-line" style="width: 80%;"></div>
+        <div class="skeleton skeleton-line" style="width: 60%;"></div>
+      </div>
+    </div>
+
+    <div>
+      <strong style="font-size: 0.8125rem; display: block; margin-bottom: 8px;">Antrean Gambar (<span id="queue-count-label">0</span>)</strong>
+      <div id="image-queue" class="image-queue">
+        <div class="skeleton" style="height: 20px;"></div>
+        <div class="skeleton" style="height: 20px;"></div>
+        <div class="skeleton" style="height: 20px;"></div>
+        <div class="skeleton" style="height: 20px;"></div>
+        <div class="skeleton" style="height: 20px;"></div>
+      </div>
+    </div>
+
+    <div class="shortcut-hint">
+      <strong>Shortcut:</strong><br />
+      <kbd>1</kbd>–<kbd>9</kbd> Pilih kelas &bull;
+      <kbd>E</kbd> Auto-Predict &bull;
+      <kbd>A</kbd>/<kbd>D</kbd> atau <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> Prev/Next<br />
+      <kbd>Scroll</kbd> Zoom &bull;
+      <kbd>Klik Kanan + Geser</kbd> Pan &bull;
+      <kbd>R</kbd> Reset Zoom<br />
+      <kbd>Del</kbd> Hapus box &bull;
+      <kbd>Ctrl+Z</kbd> Undo &bull;
+      <kbd>Ctrl+S</kbd> Simpan
+    </div>
+  </div>
+</div>
+
+<dialog id="modal-add-class" class="modal-layer" closedby="any" aria-labelledby="modal-add-class-title">
+  <div class="card" style="max-width: 420px; width: min(420px, 92vw); padding: 20px;">
+    <h3 id="modal-add-class-title" style="margin: 0 0 6px; font-size: 1.0625rem;">Tambah Kelas Defek</h3>
+    <p style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 16px;">
+      Nama kelas disimpan ke daftar kelas dataset aktif dan dipakai saat split ke format YOLO.
+    </p>
+    <form id="form-add-class" novalidate>
+      <div class="form-group" style="margin-bottom: 6px;">
+        <label class="form-label" for="input-new-class">Nama Kelas</label>
+        <input type="text" id="input-new-class" class="form-control" maxlength="60" autocomplete="off" required placeholder="Misal: Retak, Penyok, Gores" />
+      </div>
+      <p id="add-class-error" role="alert" style="font-size: 0.75rem; color: var(--accent-danger); min-height: 18px; margin-bottom: 10px;"></p>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn btn-secondary" data-close>Batal</button>
+        <button type="submit" id="btn-add-class-submit" class="btn btn-primary">Tambah Kelas</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="modal-confirm" class="modal-layer" closedby="any" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+  <div class="card" style="max-width: 420px; width: min(420px, 92vw); padding: 20px;">
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+      <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 1.625rem; color: var(--accent-warning);">warning</span>
+      <h3 id="confirm-title" style="margin: 0; font-size: 1.0625rem;">Konfirmasi</h3>
+    </div>
+    <p id="confirm-desc" style="font-size: 0.8125rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 18px;"></p>
+    <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+      <button type="button" class="btn btn-secondary" data-close>Batal</button>
+      <button type="button" id="btn-confirm-ok" class="btn btn-danger">Lanjutkan</button>
+    </div>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/labeling.js') }}?v={{ asset_v('js/labeling.js') }}"></script>
+{% endblock %}

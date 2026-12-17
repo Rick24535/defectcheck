@@ -1,0 +1,450 @@
+{% extends "base.html" %} {% block title %}Dashboard — DefectCheck{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard Utama</h1>
+    <p class="page-subtitle">
+      Sistem Deteksi Cacat Real-time Berbasis Computer Vision & Deep Learning
+    </p>
+  </div>
+</div>
+
+<!-- Hero Cards Grid -->
+<div
+  style="
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    margin-bottom: 24px;
+    align-items: stretch;
+  "
+>
+  <!-- Card 1: Inferensi -->
+  <div
+    class="card"
+    style="
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      margin: 0;
+    "
+  >
+    <div>
+      <div
+        style="
+          width: 48px;
+          height: 48px;
+          border-radius: 4px;
+          background: rgba(0, 200, 255, 0.15);
+          color: var(--accent-primary);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 16px;
+        "
+      >
+        <span class="material-symbols-outlined" style="font-size: 1.625rem"
+          >visibility</span
+        >
+      </div>
+      <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 8px">
+        Inferensi Real-time
+      </h3>
+      <p
+        style="
+          color: var(--text-secondary);
+          font-size: 0.875rem;
+          line-height: 1.5;
+          margin-bottom: 24px;
+        "
+      >
+        Deteksi cacat produksi secara langsung dari kamera webcam/USB atau
+        ekstrak frame dari rekaman video.
+      </p>
+    </div>
+    <a href="/inference" class="btn btn-primary" style="width: 100%">
+      Buka Modul Inferensi &rarr;
+    </a>
+  </div>
+
+  <!-- Card 2: Training -->
+  <div
+    class="card"
+    style="
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      margin: 0;
+    "
+  >
+    <div>
+      <div
+        style="
+          width: 48px;
+          height: 48px;
+          border-radius: 4px;
+          background: rgba(0, 229, 160, 0.15);
+          color: var(--accent-success);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 16px;
+        "
+      >
+        <span class="material-symbols-outlined" style="font-size: 1.625rem"
+          >model_training</span
+        >
+      </div>
+      <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 8px">
+        Training & Dataset
+      </h3>
+      <p
+        style="
+          color: var(--text-secondary);
+          font-size: 0.875rem;
+          line-height: 1.5;
+          margin-bottom: 24px;
+        "
+      >
+        Atur parameter augmentasi, split dataset (80/10/10), dan latih model
+        YOLO11 baru langsung dari browser.
+      </p>
+    </div>
+    <a href="/training" class="btn btn-secondary" style="width: 100%">
+      Kelola Training &rarr;
+    </a>
+  </div>
+
+  <!-- Card 3: Inbuilt Annotator -->
+  <div
+    class="card"
+    style="
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      margin: 0;
+    "
+  >
+    <div>
+      <div
+        style="
+          width: 48px;
+          height: 48px;
+          border-radius: 4px;
+          background: rgba(255, 184, 48, 0.15);
+          color: var(--accent-warning);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 16px;
+        "
+      >
+        <span class="material-symbols-outlined" style="font-size: 1.625rem"
+          >draw</span
+        >
+      </div>
+      <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 8px">
+        Anotasi Dataset (Inbuilt)
+      </h3>
+      <p
+        style="
+          color: var(--text-secondary);
+          font-size: 0.875rem;
+          line-height: 1.5;
+          margin-bottom: 24px;
+        "
+      >
+        Gambar bounding box YOLO langsung pada gambar di folder Mentah melalui
+        annotator bawaan tanpa aplikasi eksternal.
+      </p>
+    </div>
+    <a href="/labeling" class="btn btn-primary" style="width: 100%">
+      Buka Annotator &rarr;
+    </a>
+  </div>
+</div>
+
+<!-- Quick Stats Panel -->
+<div class="card">
+  <div class="card-title">
+    <span>Ringkasan Sistem & Data</span>
+    <span
+      class="badge badge-info"
+      style="display: inline-flex; align-items: center; gap: 6px"
+    >
+      <span
+        style="
+          width: 8px;
+          height: 8px;
+          background: var(--accent-success);
+          border-radius: 50%;
+          display: inline-block;
+          animation: pulse 1.5s infinite;
+        "
+      ></span>
+      Live Sync
+    </span>
+  </div>
+
+  <div
+    style="
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    "
+  >
+    <!-- Stat 1 -->
+    <div
+      style="
+        background: var(--bg-tertiary);
+        padding: 16px;
+        border-radius: 4px;
+        border: 1px solid var(--border-subtle);
+      "
+    >
+      <div
+        style="
+          font-size: 0.75rem;
+          color: var(--text-secondary);
+          margin-bottom: 6px;
+        "
+      >
+        MODEL AKTIF
+      </div>
+      <div
+        id="stat-model-aktif"
+        style="font-size: 1.125rem; font-weight: 700; color: var(--accent-primary)"
+      >
+        {% if current_model and current_model != 'Belum Ada Model' %} {{
+        current_model }} {% else %}
+        <span style="color: var(--text-muted); font-size: 0.875rem"
+          >Tidak Ada Model Aktif</span
+        >
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Stat 2 -->
+    <div
+      style="
+        background: var(--bg-tertiary);
+        padding: 16px;
+        border-radius: 4px;
+        border: 1px solid var(--border-subtle);
+      "
+    >
+      <div
+        style="
+          font-size: 0.75rem;
+          color: var(--text-secondary);
+          margin-bottom: 6px;
+        "
+      >
+        ANOTASI DATASET
+      </div>
+      <div style="font-size: 1rem; font-weight: 600">
+        <span
+          class="badge badge-success"
+          style="display: inline-flex; align-items: center; gap: 4px"
+        >
+          <span class="material-symbols-outlined" style="font-size: 0.875rem"
+            >check_circle</span
+          >
+          Inbuilt Aktif
+        </span>
+      </div>
+    </div>
+
+    <!-- Stat 3 -->
+    <div
+      style="
+        background: var(--bg-tertiary);
+        padding: 16px;
+        border-radius: 4px;
+        border: 1px solid var(--border-subtle);
+      "
+    >
+      <div
+        style="
+          font-size: 0.75rem;
+          color: var(--text-secondary);
+          margin-bottom: 6px;
+        "
+      >
+        DATASET MENTAH
+      </div>
+      <div id="stat-dataset-mentah" style="font-size: 0.875rem; font-weight: 500">
+        {% if dataset_stats %} {% for ds in dataset_stats %}
+        <div>{{ ds.name }}: <strong>{{ ds.count }} gambar</strong></div>
+        {% endfor %} {% else %}
+        <span style="color: var(--text-muted)">Belum ada dataset</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart Analytics Panel -->
+<div class="card" style="margin-top: 24px">
+  <div class="card-title" style="display: flex; justify-content: space-between">
+    <span>Analisis Deteksi Real-Time (Akumulasi Log)</span>
+    <span style="font-size: 0.875rem; color: var(--text-secondary)"
+      >Total:
+      <strong id="stat-total-defects" style="color: var(--accent-warning)"
+        >{{ total_defects }} Defek</strong
+      ></span
+    >
+  </div>
+  <div style="height: 250px; width: 100%">
+    <canvas id="defectChart"></canvas>
+  </div>
+</div>
+<style>
+  @keyframes pulse {
+    0% {
+      transform: scale(0.95);
+      opacity: 0.7;
+    }
+    50% {
+      transform: scale(1.2);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(0.95);
+      opacity: 0.7;
+    }
+  }
+</style>
+{% endblock %} {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  window.__DASHBOARD_BOOTSTRAP__ = {
+    current_model: {{ current_model|tojson }},
+    dataset_stats: {{ dataset_stats|tojson }},
+    total_defects: {{ total_defects|tojson }},
+    defect_distribution: {{ defect_distribution|tojson }}
+  };
+</script>
+<script>
+  const bootstrapStats = window.__DASHBOARD_BOOTSTRAP__;
+  let statsRequestInFlight = false;
+
+  async function updateDashboardStats(prefetched) {
+    if (!prefetched && statsRequestInFlight) return;
+    statsRequestInFlight = true;
+    try {
+      const res = prefetched || (await apiFetch("/api/dashboard/stats"));
+      if (!res) return;
+
+      // Update Model Aktif
+      const elModel = document.getElementById("stat-model-aktif");
+      if (elModel) {
+        const nextModelHtml =
+          res.current_model && res.current_model !== "Belum Ada Model"
+            ? res.current_model
+            : '<span style="color:var(--text-muted); font-size:0.875rem;">Tidak Ada Model Aktif</span>';
+        // Hanya tulis ulang DOM kalau isinya berubah (hindari kedip tiap 3 detik)
+        if (elModel.innerHTML !== nextModelHtml) {
+          elModel.innerHTML = nextModelHtml;
+        }
+      }
+
+      // Update Dataset Mentah
+      const elData = document.getElementById("stat-dataset-mentah");
+      if (elData) {
+        const nextDataHtml =
+          res.dataset_stats && res.dataset_stats.length > 0
+            ? res.dataset_stats
+                .map(
+                  (ds) =>
+                    `<div>${ds.name}: <strong>${ds.count} gambar</strong></div>`,
+                )
+                .join("")
+            : '<span style="color:var(--text-muted)">Belum ada dataset</span>';
+        // Hanya tulis ulang DOM kalau isinya berubah (hindari kedip tiap 3 detik)
+        if (elData.innerHTML !== nextDataHtml) {
+          elData.innerHTML = nextDataHtml;
+        }
+      }
+
+      // Update Chart
+      if (res.total_defects !== undefined && res.defect_distribution) {
+        document.getElementById("stat-total-defects").innerText =
+          res.total_defects + " Defek";
+
+        const labels = Object.keys(res.defect_distribution);
+        const data = Object.values(res.defect_distribution);
+
+        if (!window.defectChartInstance && labels.length > 0) {
+          const ctx = document.getElementById("defectChart").getContext("2d");
+          Chart.defaults.font.size =
+            parseFloat(
+              getComputedStyle(document.documentElement).fontSize,
+            ) * 0.75;
+          Chart.defaults.color = (
+            getComputedStyle(document.documentElement).getPropertyValue(
+              "--text-secondary",
+            ) || "#8E9BB0"
+          ).trim();
+          window.defectChartInstance = new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels: labels,
+              datasets: [
+                {
+                  label: "Jumlah Deteksi Cacat",
+                  data: data,
+                  backgroundColor: "rgba(255, 184, 48, 0.7)",
+                  borderColor: "rgba(255, 184, 48, 1)",
+                  borderWidth: 1,
+                  borderRadius: 4,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 500 },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: { stepSize: 1 },
+                  grid: { color: "rgba(255,255,255,0.05)" },
+                },
+                x: {
+                  grid: { display: false },
+                },
+              },
+              plugins: {
+                legend: { display: false },
+              },
+            },
+          });
+        } else if (window.defectChartInstance) {
+          window.defectChartInstance.data.labels = labels;
+          window.defectChartInstance.data.datasets[0].data = data;
+          // update("none") -> tanpa animasi ulang, supaya bar chart tidak
+          // beranimasi/berkedip tiap 3 detik saat polling
+          window.defectChartInstance.update("none");
+        }
+      }
+    } catch (err) {
+      console.error("Gagal memperbarui live sync dashboard:", err);
+    } finally {
+      statsRequestInFlight = false;
+    }
+  }
+
+  (async () => {
+    await updateDashboardStats(bootstrapStats);
+    setInterval(() => updateDashboardStats(), 3000);
+  })();
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) updateDashboardStats();
+  });
+</script>
+{% endblock %}

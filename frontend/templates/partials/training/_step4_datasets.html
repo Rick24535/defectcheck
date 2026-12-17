@@ -1,0 +1,58 @@
+<!-- STEP 4: VALIDASI & SPLIT DATASET -->
+<div class="card">
+  <div class="card-title">
+    <span>STEP 4: Validasi & Split Dataset (80/10/10)</span>
+    <button type="button" id="btn-refresh-datasets" class="btn btn-secondary btn-sm has-tooltip">
+      <span class="material-symbols-outlined" style="font-size: 1rem">refresh</span>
+      Refresh List
+      <span class="tooltip-text">Muat ulang tabel daftar dataset</span>
+    </button>
+  </div>
+
+  <div class="table-scroll">
+    <table class="custom-table">
+      <thead>
+        <tr>
+          <th>Nama Dataset / Kategori</th>
+          <th>Jumlah Gambar</th>
+          <th>Jumlah Label (.txt)</th>
+          <th>Status Anotasi</th>
+          <th>Status YOLO Ready</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="dataset-table-body">
+        <!-- Skeleton: ditampilkan sampai data dataset selesai dimuat -->
+        <tr>
+          <td><div class="skeleton skeleton-line" style="width: 70%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 40%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 40%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 80%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 60%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 50%"></div></td>
+        </tr>
+        <tr>
+          <td><div class="skeleton skeleton-line" style="width: 55%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 45%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 35%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 70%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 55%"></div></td>
+          <td><div class="skeleton skeleton-line" style="width: 45%"></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px">
+    <button type="button" id="btn-split-datasets-force" class="btn btn-secondary has-tooltip">
+      <span class="material-symbols-outlined" style="font-size: 1.125rem">published_with_changes</span>
+      Partisi Ulang Penuh (Force Partition)
+      <span class="tooltip-text">Timpa dan partisi ulang seluruh direktori YOLO/</span>
+    </button>
+    <button type="button" id="btn-split-datasets" class="btn btn-primary has-tooltip">
+      <span class="material-symbols-outlined" style="font-size: 1.125rem">bolt</span>
+      Bagi Dataset ke Format YOLO (80/10/10)
+      <span class="tooltip-text">Bagi dataset mentah menjadi partisi Train (80%), Val (10%), Test (10%)</span>
+    </button>
+  </div>
+</div>

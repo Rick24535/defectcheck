@@ -1,0 +1,323 @@
+{% import "partials/training/_macros.html" as m %}
+
+<!-- STEP 5: KONFIGURASI & MULAI TRAINING -->
+<div class="card">
+  <div class="card-title">
+    <span>STEP 5: Konfigurasi & Mulai Training</span>
+    <span id="training-badge" class="badge badge-info">IDLE</span>
+  </div>
+
+  <form id="form-training" novalidate>
+    <!-- Target Selection -->
+    <div class="form-group custom-combobox" style="margin-bottom: 24px; position: relative">
+      <label class="form-label" for="input-target-dataset" style="
+            font-size: 0.9375rem;
+            font-weight: 600;
+            color: var(--accent-primary);
+          ">
+        1. Pilih Target Dataset YOLO:
+        {{ m.tooltip('Pilih dataset yang telah dikompilasi ke dalam format YOLO dan siap untuk proses pelatihan model.') }}
+      </label>
+      <input type="hidden" id="select-target-dataset" name="target" value="" required />
+      <input type="text" id="input-target-dataset" class="form-control" style="font-size: 0.9375rem; cursor: pointer;"
+        placeholder="-- Pilih Dataset Terproses --" readonly required autocomplete="off" />
+      <div id="target-dataset-dropdown" class="combobox-dropdown" style="display: none">
+        <!-- Injected via loadDatasets() -->
+      </div>
+    </div>
+
+    <!-- Core Parameters Grid -->
+    <div style="margin-bottom: 24px">
+      <h4 style="
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+          ">
+        2. Parameter Utama Training:
+      </h4>
+      <div class="form-grid-params">
+        <div class="form-group custom-combobox" style="position: relative">
+          <label class="form-label" for="input-base-model">Base Model
+            {{ m.tooltip('Arsitektur model dasar untuk transfer learning.') }}
+          </label>
+          <input type="hidden" id="select-base-model" name="base_model" value="yolov8n.pt" />
+          <input type="text" id="input-base-model" class="form-control" value="YOLOv8 Nano (yolov8n.pt)" readonly style="cursor: pointer;" autocomplete="off" />
+          <div id="base-model-dropdown" class="combobox-dropdown" style="display: none">
+            <div class="combobox-option" data-value="yolov8n.pt">YOLOv8 Nano (yolov8n.pt)</div>
+            <div class="combobox-option" data-value="yolo11n.pt">YOLOv11 Nano (yolo11n.pt)</div>
+            <div class="combobox-option" data-value="yolo26n.pt">YOLO26 Nano (yolo26n.pt — NMS-Free)</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="input-epochs">Epochs
+            {{ m.tooltip('Jumlah siklus pelatihan komputasi seluruh dataset (Epochs). Nilai standar 100 epochs untuk konvergensi awal model.') }}
+          </label>
+          <input type="number" id="input-epochs" name="epochs" class="form-control" value="100" min="1" max="1000"
+            required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="input-batch">Batch Size
+            {{ m.tooltip('Jumlah sampel data yang diproses per iterasi komputasi gradient. Sesuaikan dengan kapasitas VRAM GPU.') }}
+          </label>
+          <input type="number" id="input-batch" name="batch" class="form-control" value="16" min="1" max="128"
+            required />
+        </div>
+        <div class="form-group custom-combobox" style="position: relative">
+          <label class="form-label" for="input-imgsz">Image Size
+            {{ m.tooltip('Dimensi resolusi citra input model saat pelatihan. Dimensi lebih tinggi (1024 px - 1536 px) meningkatkan deteksi cacat mikro.') }}
+          </label>
+          <input type="hidden" id="select-imgsz" name="imgsz" value="640" />
+          <input type="text" id="input-imgsz" class="form-control" value="640 px (Standar YOLO)" readonly style="cursor: pointer;" autocomplete="off" />
+          <div id="imgsz-dropdown" class="combobox-dropdown" style="display: none">
+            <div class="combobox-option" data-value="320">320 px (Kecepatan Tinggi)</div>
+            <div class="combobox-option" data-value="416">416 px (Cepat)</div>
+            <div class="combobox-option" data-value="512">512 px (Ringkas)</div>
+            <div class="combobox-option" data-value="640">640 px (Standar YOLO)</div>
+            <div class="combobox-option" data-value="768">768 px (Presisi Tinggi)</div>
+            <div class="combobox-option" data-value="896">896 px (Detail Tinggi)</div>
+            <div class="combobox-option" data-value="1024">1024 px (Full Resolution)</div>
+            <div class="combobox-option" data-value="1280">1280 px (Ultra HD)</div>
+            <div class="combobox-option" data-value="1536">1536 px (Ekstrem)</div>
+          </div>
+        </div>
+        <div class="form-group custom-combobox" style="position: relative">
+          <label class="form-label" for="input-device">Device
+            {{ m.tooltip('Perangkat akselerator komputasi (Hardware Target Device). Akselerasi GPU CUDA direkomendasikan untuk throughput optimal.') }}
+          </label>
+          <input type="hidden" id="select-device" name="device" value="{% if has_gpu %}0{% else %}cpu{% endif %}" />
+          <input type="text" id="input-device" class="form-control" value="{% if has_gpu %}GPU 0 ({{ gpu_name or 'NVIDIA CUDA' }}){% else %}CPU{% endif %}" readonly style="cursor: pointer;" autocomplete="off" />
+          <div id="device-dropdown" class="combobox-dropdown" style="display: none">
+            {% if has_gpu %}
+            <div class="combobox-option" data-value="0">GPU 0 ({{ gpu_name or 'NVIDIA CUDA' }})</div>
+            <div class="combobox-option" data-value="cpu">CPU</div>
+            {% else %}
+            <div class="combobox-option" data-value="cpu">CPU</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Advanced Augmentations & Hyperparameters (Collapsible) -->
+    <div style="margin-bottom: 24px">
+      <details style="
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            padding: 16px;
+          ">
+        <summary style="
+              cursor: pointer;
+              font-weight: 600;
+              font-size: 0.875rem;
+              color: var(--accent-primary);
+              outline: none;
+              display: flex;
+              align-items: center;
+              gap: 6px;
+            ">
+          <span class="material-symbols-outlined" style="font-size: 1.125rem">tune</span>
+          Pengaturan Pelatihan Lanjutan (Hyperparameter, Pengoptimal, Bobot Kerugian, Augmentasi)
+        </summary>
+
+        <!-- Preset Profiles for Maximum Accuracy -->
+        <div style="
+              margin-top: 14px;
+              padding: 16px;
+              background: var(--bg-secondary);
+              border-radius: 4px;
+              border: 1px solid var(--border-subtle);
+            ">
+          <div style="
+                font-size: 0.75rem;
+                font-weight: 600;
+                color: var(--text-secondary);
+                margin-bottom: 12px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+              ">
+            <span class="material-symbols-outlined"
+              style="font-size: 1rem; color: var(--accent-primary);">auto_awesome</span>
+            Profil Optimasi Pelatihan Otomatis (Preset Konfigurasi):
+          </div>
+          <div class="chip-row" style="gap: 8px">
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+              style="border-color: var(--accent-primary); color: var(--accent-primary); font-weight: 600;"
+              onclick="applyTrainingProfile('max_acc')">
+              <span class="material-symbols-outlined" style="font-size: 0.9375rem;">ads_click</span>
+              Presisi Maksimal (Inspeksi Defek)
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+              onclick="applyTrainingProfile('balanced')">
+              <span class="material-symbols-outlined" style="font-size: 0.9375rem;">tune</span>
+              Standar Seimbang
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+              onclick="applyTrainingProfile('micro')">
+              <span class="material-symbols-outlined" style="font-size: 0.9375rem;">biotech</span>
+              Defek Mikro (Ultra HD)
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+              onclick="applyTrainingProfile('fast')">
+              <span class="material-symbols-outlined" style="font-size: 0.9375rem;">bolt</span>
+              Iterasi Cepat
+            </button>
+          </div>
+        </div>
+
+        <div class="form-grid-advanced">
+          <!-- 1. Hyperparameter & Pengoptimal -->
+          <div style="min-width: 0;">
+            <h5 class="param-group-title">Hyperparameter & Pengoptimal</h5>
+            <div class="form-group">
+              <label class="form-label slider-label-row">
+                <span class="inline-label-tip">LR Awal (lr0):
+                  {{ m.tooltip('Laju pembelajaran awal (Initial Learning Rate). Standar 0.0100 untuk SGD atau 0.0010 untuk Adam/AdamW.') }}
+                </span>
+                <input type="number" name="lr0" id="val-lr0" min="0.00001" max="1.0" step="0.00001" value="0.01000"
+                  class="range-val-input" oninput="syncLr0Input(this.value)" />
+              </label>
+              <input type="range" id="input-lr0" min="0" max="1000" step="1" value="750" class="range-slider"
+                oninput="syncLr0Range(this.value)" />
+              <div class="chip-row">
+                <button type="button" class="btn btn-secondary btn-sm btn-chip" onclick="setLr0Preset(0.01, 'SGD')">
+                  SGD (0.01)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm btn-chip" onclick="setLr0Preset(0.001, 'Adam')">
+                  Adam (1e-3)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm btn-chip" onclick="setLr0Preset(0.001, 'AdamW')">
+                  AdamW (1e-3)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm btn-chip" onclick="setLr0Preset(0.0005)">
+                  Halus (5e-4)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm btn-chip" onclick="setLr0Preset(0.0001)">
+                  Mendalam (1e-4)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm btn-chip" onclick="setLr0Preset(0.00001)">
+                  Min (1e-5)
+                </button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label slider-label-row">
+                <span class="inline-label-tip">LR Akhir (lrf):
+                  {{ m.tooltip('Fraksi rasio learning rate akhir terhadap lr0 (final_lr = lr0 * lrf). Standar 0.0100.') }}
+                </span>
+                <input type="number" name="lrf" id="val-lrf" min="0.0001" max="1.0" step="0.0001" value="0.0100"
+                  class="range-val-input" oninput="syncLrfInput(this.value)" />
+              </label>
+              <input type="range" id="input-lrf" min="0" max="1000" step="1" value="500" class="range-slider"
+                oninput="syncLrfRange(this.value)" />
+            </div>
+            <div class="form-group custom-combobox" style="position: relative">
+              <label class="form-label" for="input-optimizer">Optimizer
+                {{ m.tooltip("Algoritma optimasi pembaruan bobot model. Opsi 'Auto' memilih konfigurasi optimal secara otomatis.") }}
+              </label>
+              <input type="hidden" id="select-optimizer" name="optimizer" value="auto" />
+              <input type="text" id="input-optimizer" class="form-control" value="Auto (Otomatis)" readonly style="cursor: pointer;" autocomplete="off" />
+              <div id="optimizer-dropdown" class="combobox-dropdown" style="display: none">
+                <div class="combobox-option" data-value="auto">Auto (Otomatis)</div>
+                <div class="combobox-option" data-value="SGD">SGD (Stochastic Gradient Descent)</div>
+                <div class="combobox-option" data-value="Adam">Adam</div>
+                <div class="combobox-option" data-value="AdamW">AdamW</div>
+                <div class="combobox-option" data-value="RMSProp">RMSProp</div>
+              </div>
+            </div>
+
+            <!-- Cosine LR Toggle -->
+            <div class="form-group" style="margin-top: 10px;">
+              <label style="
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    cursor: pointer;
+                    font-size: 0.75rem;
+                    font-weight: 600;
+                    color: var(--text-secondary);
+                    text-transform: uppercase;
+                  ">
+                <input type="checkbox" id="input-cos_lr" name="cos_lr" value="true" checked
+                  style="width: 16px; height: 16px; accent-color: var(--accent-primary); cursor: pointer;" />
+                <span>Cosine LR (cos_lr)</span>
+                {{ m.tooltip('Gunakan kurva peluruhan Cosine Annealing. Direkomendasikan untuk meningkatkan konvergensi dan stabilitas model.') }}
+              </label>
+            </div>
+
+            {{ m.param_slider('warmup_epochs', 'Warmup Epochs', 0, 10, 0.5, '3.0', '3.0', 1, 'Jumlah siklus epoch pemanasan awal untuk stabilisasi gradien.') }}
+            {{ m.param_slider('weight_decay', 'Weight Decay', 0, 0.01, 0.0001, '0.0005', '0.0005', 4, 'Regulerisasi L2 untuk mencegah overfitting (standar 0.0005).') }}
+            {{ m.param_slider('patience', 'Early Stopping', 10, 200, 5, '100', '100', 0, 'Batas epoch tanpa peningkatan performa sebelum training dihentikan otomatis.') }}
+          </div>
+
+          <!-- 2. Bobot Kerugian & Regularisasi -->
+          <div style="min-width: 0;">
+            <h5 class="param-group-title">Bobot Kerugian & Regularisasi</h5>
+            {{ m.param_slider('box', 'Box Loss', '1.0', '15.0', '0.25', '7.5', '7.50', 2, 'Bobot kerugian lokalisasi bounding box (standar 7.5).') }}
+            {{ m.param_slider('cls', 'Class Loss', '0.1', '5.0', '0.1', '0.5', '0.50', 2, 'Bobot kerugian klasifikasi kategori defek.') }}
+            {{ m.param_slider('dfl', 'DFL Loss', '0.5', '5.0', '0.1', '1.5', '1.50', 2, 'Bobot kerugian Distribution Focal Loss untuk objek mikro.') }}
+            {{ m.param_slider('close_mosaic', 'Close Mosaic', 0, 30, 1, '10', '10', 0, 'Menonaktifkan augmentasi Mosaic pada N epoch terakhir.') }}
+            {{ m.param_slider('dropout', 'Head Dropout', 0, 0.5, 0.05, '0.0', '0.00', 2, 'Rasio dropout pada detection head untuk mencegah over-fitting.') }}
+          </div>
+
+          <!-- 3. Augmentasi Geometris -->
+          <div style="min-width: 0;">
+            <h5 class="param-group-title">Augmentasi Geometris</h5>
+            {{ m.param_slider('degrees', 'Rotasi (deg)', 0, 45, 0.5, '15.0', '15.0', 1, 'Rotasi sudut acak untuk variasi orientasi produk.') }}
+            {{ m.param_slider('scale', 'Skala (scale)', 0, 0.9, 0.05, '0.15', '0.15', 2, 'Variasi skala dimensi untuk perbedaan jarak kamera ke objek.') }}
+            {{ m.param_slider('translate', 'Translasi', 0, 0.9, 0.05, '0.1', '0.10', 2, 'Pergeseran koordinat spasial objek pada frame.') }}
+            {{ m.param_slider('fliplr', 'Flip Horizontal', 0, 1, 0.05, '0.5', '0.50', 2, 'Pembalikan orientasi horizontal untuk invarian lateral.') }}
+          </div>
+
+          <!-- 4. Augmentasi Warna & Tingkat Lanjut -->
+          <div style="min-width: 0;">
+            <h5 class="param-group-title">Augmentasi Warna & Tingkat Lanjut</h5>
+            {{ m.param_slider('hsv_h', 'HSV Hue', 0, 1, 0.005, '0.015', '0.015', 3, 'Variasi spektrum warna untuk adaptasi fluktuasi pencahayaan.') }}
+            {{ m.param_slider('hsv_s', 'HSV Saturation', 0, 1, 0.05, '0.7', '0.70', 2, 'Variasi saturasi warna secara acak.') }}
+            {{ m.param_slider('hsv_v', 'HSV Value', 0, 1, 0.05, '0.4', '0.40', 2, 'Variasi intensitas kecerahan pencahayaan.') }}
+            {{ m.param_slider('mosaic', 'Mosaic', 0, 1, 0.1, '1.0', '1.00', 1, 'Penggabungan 4 sampel citra untuk deteksi defek mikro.') }}
+            {{ m.param_slider('mixup', 'Mixup', 0, 0.5, 0.05, '0.0', '0.00', 2, 'Pencampuran citra untuk meningkatkan generalisasi.') }}
+            {{ m.param_slider('erasing', 'Random Erasing', 0, 1, 0.1, '0.0', '0.00', 1, 'Penghapusan piksel acak untuk ketahanan terhadap oklusi.') }}
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Action Buttons -->
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+      <button type="submit" id="btn-start-training" class="btn btn-primary">
+        <span class="material-symbols-outlined" style="font-size: 1.125rem">rocket_launch</span>
+        Mulai Pelatihan
+      </button>
+      <button type="button" id="btn-stop-training" class="btn btn-danger" disabled>
+        <span class="material-symbols-outlined" style="font-size: 1.125rem">stop</span>
+        Hentikan Pelatihan
+      </button>
+      <button type="reset" class="btn btn-secondary">Reset Parameter</button>
+    </div>
+  </form>
+
+  <!-- Progress & Terminal Log Area -->
+  <div style="margin-top: 24px">
+    <div style="
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 12px;
+        ">
+      <span style="font-weight: 600; font-size: 0.875rem">Terminal Log Output (Real-time SSE):</span>
+      <button type="button" id="btn-clear-log" class="btn btn-secondary btn-sm">
+        Clear Terminal
+      </button>
+    </div>
+    <div id="terminal-output" class="terminal-box">
+      <div class="terminal-log-entry">
+        [INFO] Menunggu instruksi training...
+      </div>
+    </div>
+  </div>
+</div>

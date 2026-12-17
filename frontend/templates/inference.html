@@ -1,0 +1,392 @@
+{% extends "base.html" %} {% block title %}Inferensi Real-time — DefectCheck{%
+endblock %} {% block head %}
+<style>
+  /* Layout 2 kolom, jadi 1 kolom di layar kecil agar tabel & panel kontrol tetap terbaca */
+  .inference-layout {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 1100px) {
+    .inference-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title" style="display: flex; align-items: center; gap: 8px">
+      <span class="material-symbols-outlined" style="font-size: 2rem"
+        >center_focus_strong</span
+      >
+      Inferensi Deteksi Cacat
+    </h1>
+    <p class="page-subtitle">
+      Monitoring real-time via kamera industri dan pemrosesan rekaman video
+    </p>
+  </div>
+  <div style="display: flex; align-items: center; gap: 12px">
+    <label
+      for="select-model"
+      style="font-size: 0.8125rem; color: var(--text-secondary); font-weight: 500"
+      >Pilih Model:</label
+    >
+    <select id="select-model" class="form-select" style="width: 200px">
+      {% if models %} {% for m in models %}
+      <option
+        value="{{ m.name }}"
+        {% if m.name == current_model %}selected{% endif %}
+      >
+        {{ m.label }}
+      </option>
+      {% endfor %} {% else %}
+      <option value="">-- Belum Ada Model --</option>
+      {% endif %}
+    </select>
+  </div>
+</div>
+
+<div class="inference-layout">
+  <!-- Left Column: Camera Feed & Detections -->
+  <div style="display: flex; flex-direction: column; gap: 24px">
+    <!-- Camera View Box -->
+    <div class="card">
+      <div class="card-title">
+        <span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+          <span>Live Feed Kamera</span>
+          <span id="cam-status-badge" class="badge badge-warning">OFFLINE</span>
+          <span
+            id="cam-device-badge"
+            class="badge badge-info"
+            title="Perangkat Komputasi Inferensi"
+            >CEK DEVICE...</span
+          >
+        </span>
+        <span
+          id="cam-fps"
+          style="
+            font-size: 0.8125rem;
+            font-family: &quot;JetBrains Mono&quot;, monospace;
+            color: var(--accent-primary);
+          "
+          >0.0 FPS</span
+        >
+      </div>
+
+      <div
+        style="
+          position: relative;
+          width: 100%;
+          aspect-ratio: 16/9;
+          background: #000;
+          border-radius: 8px;
+          overflow: hidden;
+          border: 1px solid var(--border-normal);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        "
+      >
+        <img
+          id="mjpeg-stream"
+          src=""
+          alt="Camera Stream"
+          style="width: 100%; height: 100%; object-fit: contain; display: none"
+        />
+        <div
+          id="mjpeg-placeholder"
+          style="text-align: center; color: var(--text-muted); padding: 20px"
+        >
+          <span
+            class="material-symbols-outlined"
+            style="font-size: 3rem; opacity: 0.4; margin-bottom: 12px"
+            >visibility</span
+          >
+          <div>
+            Kamera belum diaktifkan. Klik tombol "Mulai Stream" di panel kontrol samping.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Real-time Detections Panel -->
+    <div class="card">
+      <div class="card-title">
+        <span style="display: flex; align-items: center; gap: 8px">
+          <span>Hasil Deteksi Terbaru</span>
+          <span id="detection-count-badge" class="badge badge-info"
+            >0 Terdeteksi</span
+          >
+        </span>
+        <div style="display: flex; gap: 8px">
+          <button
+            type="button"
+            id="btn-export-log"
+            class="btn btn-secondary btn-sm has-tooltip"
+          >
+            <span class="material-symbols-outlined" style="font-size: 1rem"
+              >download</span
+            >
+            Ekspor CSV
+            <span class="tooltip-text">Unduh Berkas Log CSV</span>
+          </button>
+          <button
+            type="button"
+            id="btn-clear-log"
+            class="btn btn-secondary btn-sm has-tooltip"
+            style="color: var(--accent-danger)"
+          >
+            <span class="material-symbols-outlined" style="font-size: 1rem"
+              >delete</span
+            >
+            Bersihkan
+            <span class="tooltip-text">Hapus Seluruh Riwayat Log</span>
+          </button>
+        </div>
+      </div>
+      <div class="detection-meta" id="detection-meta">
+        Menunggu data stream...
+      </div>
+      <div class="table-scroll">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th scope="col">Objek / Kelas</th>
+              <th scope="col">Tingkat Konfidensi (Confidence Score)</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+        <tbody id="detections-table-body">
+          <!-- Kondisi awal: belum ada data (bukan loading terus-menerus) -->
+          <tr>
+            <td colspan="3">
+              <div class="empty-state">
+                <span class="material-symbols-outlined">inbox</span>
+                <div class="empty-state-title">Belum ada data deteksi</div>
+                <div class="empty-state-hint">
+                  Mulai stream kamera atau pilih file video melalui panel kontrol.
+                </div>
+              </div>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls Column -->
+  <div style="display: flex; flex-direction: column; gap: 24px">
+    <!-- Controls Card -->
+    <div class="card">
+      <h3 class="card-title">Kontrol Sumber Video & Sensitivitas</h3>
+      <form id="form-realtime-control">
+        <div class="form-group" style="margin-bottom: 16px">
+          <label class="form-label">Jenis Sumber Video</label>
+          <div style="display: flex; gap: 16px">
+            <label style="display: flex; align-items: center; gap: 6px">
+              <input
+                type="radio"
+                name="source_type"
+                value="webcam"
+                checked
+                onchange="toggleSourceInput()"
+              />
+              Kamera (Real-time)
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px">
+              <input
+                type="radio"
+                name="source_type"
+                value="video"
+                onchange="toggleSourceInput()"
+              />
+              File Video (Rekaman)
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px">
+              <input
+                type="radio"
+                name="source_type"
+                value="image"
+                onchange="toggleSourceInput()"
+              />
+              Gambar (Foto)
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group" id="group-webcam-input">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 4px;
+            "
+          >
+            <label
+              class="form-label"
+              for="select-camera-device"
+              style="margin: 0"
+              >Pilih Perangkat Kamera</label
+            >
+            <button
+              type="button"
+              id="btn-scan-cameras"
+              class="btn btn-secondary btn-sm"
+              style="padding: 2px 8px; font-size: 0.6875rem"
+            >
+              <span
+                class="material-symbols-outlined"
+                style="font-size: 0.875rem; vertical-align: middle"
+                >sync</span
+              >
+              Deteksi Kamera
+            </button>
+          </div>
+          <select id="select-camera-device" class="form-select">
+            <option value="0">Kamera 0 (Default USB Cam)</option>
+            <option value="1">Kamera 1</option>
+            <option value="2">Kamera 2</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="group-video-input" style="display: none">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 4px;
+            "
+          >
+            <label class="form-label" for="input-video-file" style="margin: 0"
+              >Pilih Video Tersimpan di Sistem</label
+            >
+            <button
+              type="button"
+              id="btn-delete-selected-video"
+              class="btn btn-secondary btn-sm has-tooltip"
+              style="
+                padding: 2px 8px;
+                font-size: 0.6875rem;
+                color: var(--accent-danger);
+              "
+            >
+              <span class="material-symbols-outlined" style="font-size: 0.875rem"
+                >delete</span
+              >
+              <span class="tooltip-text">Hapus file video ini</span>
+            </button>
+          </div>
+          <select id="input-video-file" class="form-select">
+            {% if uploads %} {% for v in uploads %}
+            <option value="{{ v }}">{{ v }}</option>
+            {% endfor %} {% else %}
+            <option value="">-- Tidak ada video di storage/uploads --</option>
+            {% endif %}
+          </select>
+        </div>
+
+        <div class="form-group" id="group-image-input" style="display: none">
+          <label class="form-label" for="input-inference-image">Pilih File Gambar (.jpg, .png, .bmp, .webp)</label>
+          <input
+            type="file"
+            id="input-inference-image"
+            accept=".jpg,.jpeg,.png,.bmp,.webp"
+            class="form-control"
+          />
+        </div>
+
+        <!-- Confidence & IoU Threshold Sliders -->
+        <div
+          style="
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-subtle);
+          "
+        >
+          <div class="form-group" style="margin-bottom: 14px">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                font-size: 0.8125rem;
+                font-weight: 500;
+                margin-bottom: 4px;
+              "
+            >
+              <span>Confidence Threshold:</span>
+              <span
+                id="conf-val-display"
+                style="color: var(--accent-primary); font-family: monospace"
+                >25%</span
+              >
+            </div>
+            <input
+              type="range"
+              id="input-conf-threshold"
+              min="0.05"
+              max="0.95"
+              step="0.05"
+              value="0.25"
+              style="width: 100%"
+            />
+          </div>
+
+          <div class="form-group" style="margin-bottom: 14px">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                font-size: 0.8125rem;
+                font-weight: 500;
+                margin-bottom: 4px;
+              "
+            >
+              <span>IoU Threshold (NMS):</span>
+              <span
+                id="iou-val-display"
+                style="color: var(--accent-primary); font-family: monospace"
+                >45%</span
+              >
+            </div>
+            <input
+              type="range"
+              id="input-iou-threshold"
+              min="0.10"
+              max="0.90"
+              step="0.05"
+              value="0.45"
+              style="width: 100%"
+            />
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 16px">
+          <button
+            type="button"
+            id="btn-start-cam"
+            class="btn btn-primary"
+            style="flex: 1"
+          >
+            Mulai Stream
+          </button>
+          <button
+            type="button"
+            id="btn-stop-cam"
+            class="btn btn-danger"
+            style="flex: 1"
+          >
+            Hentikan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script src="{{ url_for('static', filename='js/inference.js') }}?v={{ asset_v('js/inference.js') }}"></script>
+{% endblock %}

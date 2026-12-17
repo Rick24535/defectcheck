@@ -1,0 +1,13 @@
+--extra-index-url https://download.pytorch.org/whl/cu126
+# Dependensi langsung proyek (versi mengikuti venv `env/` yang dipakai saat ini).
+# Catatan: torch/torchvision default ke build CUDA 12.6 lewat extra-index-url di atas.
+Flask==3.1.3
+waitress==3.0.2
+Werkzeug==3.1.8
+ultralytics==8.4.102
+opencv-python==5.0.0.93
+albumentations==2.0.8
+numpy==2.2.6
+PyYAML==6.0.3
+torch==2.13.0
+torchvision==0.28.0
